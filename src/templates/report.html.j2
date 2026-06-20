@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>{{ report.job_title }} 候选人评估报告</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 32px; color: #1f2937; }
+    h1, h2, h3 { color: #111827; }
+    table { border-collapse: collapse; width: 100%; margin: 16px 0 28px; }
+    th, td { border: 1px solid #d1d5db; padding: 8px 10px; text-align: left; }
+    th { background: #f3f4f6; }
+    .candidate { border-top: 2px solid #e5e7eb; padding-top: 16px; margin-top: 28px; }
+    .muted { color: #6b7280; }
+    .warn { background: #fff7ed; padding: 10px; border-left: 4px solid #f97316; }
+  </style>
+</head>
+<body>
+  <h1>{{ report.job_title }} 候选人评估报告</h1>
+  <p class="muted">生成时间：{{ report.generated_at }}</p>
+  <p>{{ report.summary }}</p>
+
+  <h2>岗位描述</h2>
+  <p>{{ report.job_description | replace("\n", "<br>") | safe }}</p>
+
+  <h2>候选人排名</h2>
+  <table>
+    <thead>
+      <tr><th>排名</th><th>姓名</th><th>状态</th><th>综合评分</th><th>匹配率</th><th>参考薪资</th><th>推荐</th></tr>
+    </thead>
+    <tbody>
+      {% for c in report.candidates %}
+      <tr>
+        <td>#{{ c.rank }}</td>
+        <td>{{ c.resume_data.name }}</td>
+        <td>{{ c.status }}</td>
+        <td>{{ "%.1f"|format(c.score_result.weighted_total) }}</td>
+        <td>{{ "%.1f"|format(c.match_result.skill_match_rate) }}%</td>
+        <td>{{ c.score_result|format_salary }}</td>
+        <td>{{ c.score_result.hire_recommendation }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% for c in report.candidates %}
+  <section class="candidate">
+    <h2>#{{ c.rank }} {{ c.resume_data.name }}</h2>
+    {% if c.error_message %}<p class="warn">{{ c.error_message }}</p>{% endif %}
+    <p>综合评分：{{ "%.1f"|format(c.score_result.weighted_total) }} | 匹配率：{{ "%.1f"|format(c.match_result.skill_match_rate) }}% | 参考薪资：{{ c.score_result|format_salary }}</p>
+    <h3>优势</h3>
+    <ul>{% for item in c.match_result.strengths %}<li>{{ item }}</li>{% else %}<li>暂无</li>{% endfor %}</ul>
+    <h3>不足</h3>
+    <ul>{% for item in c.match_result.weaknesses %}<li>{{ item }}</li>{% else %}<li>暂无</li>{% endfor %}</ul>
+    <h3>技能</h3>
+    <ul>{% for s in c.skill_profile.skills %}<li>{{ s.name }}（{{ s.category }}，{{ s.proficiency }}）：{{ s.evidence }}</li>{% else %}<li>暂无</li>{% endfor %}</ul>
+    <h3>面试题</h3>
+    <ol>{% for q in c.interview_questions.questions %}<li>{{ q.question }}<br><span class="muted">{{ q.purpose }}</span></li>{% else %}<li>暂无</li>{% endfor %}</ol>
+    <h3>薪资说明</h3>
+    <p>{{ c.score_result.salary_rationale or "暂无说明" }}</p>
+    <h3>原始解析结果</h3>
+    <pre>{{ c.resume_data.model_dump_json(indent=2) }}</pre>
+    <h3>原始解析文本</h3>
+    <pre>{{ c.resume_data.raw_text or "暂无" }}</pre>
+  </section>
+  {% endfor %}
+</body>
+</html>

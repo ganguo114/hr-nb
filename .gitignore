@@ -1,0 +1,9 @@
+.env
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.streamlit/secrets.toml
+data/outputs/*
+!data/outputs/.gitkeep
+streamlit.log
+streamlit.err.log

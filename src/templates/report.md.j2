@@ -1,0 +1,77 @@
+# {{ report.job_title }} 候选人评估报告
+
+生成时间：{{ report.generated_at }}
+
+{{ report.summary }}
+
+## 岗位描述
+
+{{ report.job_description }}
+
+## 候选人排名
+
+| 排名 | 姓名 | 状态 | 综合评分 | 匹配率 | 参考薪资 | 推荐 |
+|---:|---|---|---:|---:|---|---|
+{% for c in report.candidates -%}
+| {{ c.rank }} | {{ c.resume_data.name }} | {{ c.status }} | {{ "%.1f"|format(c.score_result.weighted_total) }} | {{ "%.1f"|format(c.match_result.skill_match_rate) }}% | {{ c.score_result|format_salary }} | {{ c.score_result.hire_recommendation }} |
+{% endfor %}
+
+{% for c in report.candidates %}
+## #{{ c.rank }} {{ c.resume_data.name }}
+
+- 状态：{{ c.status }}
+- 综合评分：{{ "%.1f"|format(c.score_result.weighted_total) }}
+- 匹配率：{{ "%.1f"|format(c.match_result.skill_match_rate) }}%
+- 经验：{{ c.resume_data.years_of_experience }} 年
+- 参考薪资：{{ c.score_result|format_salary }}
+- 推荐：{{ c.score_result.hire_recommendation }}
+
+{% if c.error_message %}> 异常：{{ c.error_message }}{% endif %}
+
+### 优势
+{% for item in c.match_result.strengths %}
+- {{ item }}
+{% else %}
+- 暂无
+{% endfor %}
+
+### 不足
+{% for item in c.match_result.weaknesses %}
+- {{ item }}
+{% else %}
+- 暂无
+{% endfor %}
+
+### 技能
+{% for s in c.skill_profile.skills %}
+- {{ s.name }}（{{ s.category }}，{{ s.proficiency }}）：{{ s.evidence }}
+{% else %}
+- 暂无
+{% endfor %}
+
+### 面试题
+{% for q in c.interview_questions.questions %}
+{{ loop.index }}. {{ q.question }}
+   - 目的：{{ q.purpose }}
+   - 期望要点：{{ q.expected_answer_points | join("；") }}
+{% else %}
+- 暂无
+{% endfor %}
+
+### 薪资说明
+
+{{ c.score_result.salary_rationale or "暂无说明" }}
+
+### 原始解析结果
+
+```json
+{{ c.resume_data.model_dump_json(indent=2) }}
+```
+
+### 原始解析文本
+
+```text
+{{ c.resume_data.raw_text or "暂无" }}
+```
+
+{% endfor %}
